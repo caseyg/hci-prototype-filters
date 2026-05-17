@@ -32,7 +32,11 @@
       </section>
 
       <section class="workspace" aria-label="Interactive prototype filter workspace">
-        <aside class="controls panel" id="controls" aria-labelledby="controls-title">
+        <aside class="controls panel" id="controls" aria-labelledby="controls-title" data-open="false">
+          <button class="drawer-handle" id="drawerHandle" type="button" aria-controls="controls" aria-expanded="false">
+            <span class="drawer-grip" aria-hidden="true"></span>
+            <span class="drawer-label">Show filters</span>
+          </button>
           <div class="section-heading">
             <p class="eyebrow">Try the filters</p>
             <h2 id="controls-title">Tune five dimensions</h2>
@@ -166,6 +170,7 @@
       </section>
     </main>
 
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
     <script src="script.js"></script>
   </body>
 </html>

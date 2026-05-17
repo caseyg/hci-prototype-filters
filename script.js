@@ -26,9 +26,16 @@ const queueCount = document.querySelector('#queueCount');
 const taskList = document.querySelector('#taskList');
 const timeline = document.querySelector('#timeline');
 const completeBtn = document.querySelector('#completeBtn');
+const controlsPanel = document.querySelector('#controls');
+const drawerHandle = document.querySelector('#drawerHandle');
+const drawerLabel = drawerHandle?.querySelector('.drawer-label');
+const toast = document.querySelector('#toast');
 
 let completed = new Set();
 let dragIndex = null;
+let toastTimer = null;
+let drawerDragStartY = null;
+let drawerDragMoved = false;
 
 const dataSets = [
   {
@@ -57,6 +64,22 @@ const dataSets = [
   },
 ];
 
+const levelText = {
+  appearance: ['bare sketch', 'wireframe', 'light visual hints', 'balanced visual language', 'refined composition', 'publication-ready polish'],
+  data: ['placeholder tokens', 'generic copy', 'plausible sample data', 'specific scenario data', 'context-rich data', 'live-like operational detail'],
+  functionality: ['static facade', 'mostly inert', 'single simulated action', 'local task state', 'multi-step behavior', 'working prototype behavior'],
+  interactivity: ['read-only', 'basic affordances', 'click cues', 'hover and focus feedback', 'drag-enabled queue', 'tactile interaction model'],
+  spatial: ['abstract blocks', 'stacked rough layout', 'simple grouping', 'balanced dashboard map', 'prioritized regions', 'fully articulated product geography'],
+};
+
+const displayNames = {
+  appearance: 'Appearance',
+  data: 'Data',
+  functionality: 'Functionality',
+  interactivity: 'Interactivity',
+  spatial: 'Spatial structure',
+};
+
 function currentState() {
   return Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, Number(input.value)]));
 }
@@ -65,6 +88,28 @@ function fidelityWord(value) {
   if (value <= 1) return 'low';
   if (value <= 3) return 'mixed';
   return 'high';
+}
+
+function setDrawer(open) {
+  if (!controlsPanel || !drawerHandle) return;
+  controlsPanel.dataset.open = String(open);
+  drawerHandle.setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('drawer-open', open);
+  if (drawerLabel) drawerLabel.textContent = open ? 'Hide filters' : 'Show filters';
+}
+
+function showToast(message) {
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add('is-visible');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toast.classList.remove('is-visible');
+  }, 1700);
+}
+
+function sliderMessage(key, value) {
+  return `${displayNames[key]} adjusted to ${levelText[key][value]} (${value}/5).`;
 }
 
 function render() {
@@ -126,6 +171,7 @@ function render() {
 
 function announce(message) {
   status.textContent = message;
+  showToast(message);
   prototype.classList.remove('pulse');
   requestAnimationFrame(() => prototype.classList.add('pulse'));
 }
@@ -135,7 +181,37 @@ completeBtn.addEventListener('click', () => {
   announce(Number(controls.functionality.value) >= 4 ? 'Review state saved locally.' : 'Review behavior simulated.');
 });
 
-Object.values(controls).forEach((input) => input.addEventListener('input', render));
+Object.entries(controls).forEach(([key, input]) => {
+  input.addEventListener('input', () => {
+    render();
+    showToast(sliderMessage(key, Number(input.value)));
+  });
+});
+
+drawerHandle?.addEventListener('click', () => {
+  if (drawerDragMoved) {
+    drawerDragMoved = false;
+    return;
+  }
+  setDrawer(controlsPanel.dataset.open !== 'true');
+});
+
+drawerHandle?.addEventListener('pointerdown', (event) => {
+  drawerDragStartY = event.clientY;
+  drawerDragMoved = false;
+});
+
+drawerHandle?.addEventListener('pointerup', (event) => {
+  if (drawerDragStartY === null) return;
+  const delta = event.clientY - drawerDragStartY;
+  drawerDragStartY = null;
+  if (Math.abs(delta) < 24) return;
+  drawerDragMoved = true;
+  setDrawer(delta < 0);
+  window.setTimeout(() => {
+    drawerDragMoved = false;
+  }, 0);
+});
 
 taskList.addEventListener('dragstart', (event) => {
   const li = event.target.closest('li');
@@ -169,3 +245,4 @@ taskList.addEventListener('drop', (event) => {
 });
 
 render();
+setDrawer(false);
